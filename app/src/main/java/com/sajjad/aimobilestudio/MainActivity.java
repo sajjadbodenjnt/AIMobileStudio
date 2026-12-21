@@ -120,18 +120,11 @@ public class MainActivity extends Activity {
         }
         if(projectList.getChildCount()==0)projectList.addView(text("Your projects will appear here.",12,MUTED,false));
     }
-    private void saveApiKey(){
-        EditText key=new EditText(this);key.setSingleLine(true);key.setHint("sk-...");key.setInputType(129);
-        new AlertDialog.Builder(this).setTitle("OpenAI API key")
-            .setMessage("An OpenAI API key is separate from a ChatGPT subscription and may incur API charges.")
-            .setView(key).setPositiveButton("Save",(d,w)->{
-                getSharedPreferences("secure_settings",MODE_PRIVATE).edit().putString("openai_api_key",key.getText().toString().trim()).apply();
-                status.setText("● API key saved in app-private preferences (not encrypted).");
-            }).setNegativeButton("Cancel",null).show();
-    }
     private JSONObject bridgeRequest(String path,JSONObject body)throws Exception{
         java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("http://127.0.0.1:8765"+path).openConnection();
-        c.setConnectTimeout(8000);c.setReadTimeout(180000);
+        c.setConnectTimeout(8000);c.setReadTimeout(600000);
+        String bridgeToken=getSharedPreferences("local_bridge",MODE_PRIVATE).getString("token","");
+        c.setRequestProperty("Authorization","Bearer "+bridgeToken);
         if(body!=null){c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json; charset=utf-8");
             try(java.io.OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));}}
         int code=c.getResponseCode();java.io.InputStream in=code>=200&&code<300?c.getInputStream():c.getErrorStream();
@@ -147,7 +140,22 @@ public class MainActivity extends Activity {
             runOnUiThread(()->{chatgptLabel.setText(sharing?"Connected: "+email+"\nChatGPT plan usage enabled.":session!=null&&"connected".equals(session.optString("status"))?"Signed in, but plan usage permission is not enabled. Reconnect and approve it.":"Not connected — tap Continue with ChatGPT.");status.setText(sharing?"● ChatGPT plan connected.":"● ChatGPT plan not connected.");});
         }catch(Exception e){runOnUiThread(()->{chatgptLabel.setText("Termux bridge unavailable. Run tools/termux-ai-studio/start.sh in Termux.");status.setText("● Bridge error: "+e.getMessage());});}});
     }
+    private void ensureBridgeToken(Runnable next){
+        String saved=getSharedPreferences("local_bridge",MODE_PRIVATE).getString("token","");
+        if(saved.length()>=32){next.run();return;}
+        EditText input=new EditText(this);input.setSingleLine(true);input.setHint("Paste the 64-character token from Termux");
+        new AlertDialog.Builder(this).setTitle("Connect local Termux bridge")
+            .setMessage("Start tools/termux-ai-studio/start.sh in Termux, then copy the Local bridge token printed in the terminal. This is not an OpenAI API key.")
+            .setView(input).setPositiveButton("Save and continue",(d,w)->{
+                String token=input.getText().toString().trim();
+                if(token.length()<32){status.setText("Invalid local bridge token. Copy it again from Termux.");return;}
+                getSharedPreferences("local_bridge",MODE_PRIVATE).edit().putString("token",token).apply();next.run();
+            }).setNegativeButton("Cancel",null).show();
+    }
     private void connectChatGPT(){
+        ensureBridgeToken(()->startChatGPTSignIn());
+    }
+    private void startChatGPTSignIn(){
         status.setText("● Starting ChatGPT sign-in. Complete approval in your browser…");
         worker.execute(()->{try{JSONObject data=bridgeRequest("/api/signin",new JSONObject());JSONObject session=data.optJSONObject("session");
             boolean sharing=session!=null&&session.optBoolean("sharing",false);
