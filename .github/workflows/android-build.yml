@@ -64,3 +64,32 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 14
+
+  validate-termux-chatgpt-bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Checkout official Sign in with ChatGPT DevKit
+        uses: actions/checkout@v4
+        with:
+          repository: openai/sign-in-with-chatgpt-devkit
+          path: tools/vendor/sign-in-with-chatgpt-devkit
+
+      - name: Build official local SDK
+        run: |
+          npm install --prefix tools/vendor/sign-in-with-chatgpt-devkit/packages/local
+          npm run build --prefix tools/vendor/sign-in-with-chatgpt-devkit/packages/local
+
+      - name: Install local bridge dependencies
+        run: npm install --prefix tools/termux-ai-studio
+
+      - name: Validate bridge JavaScript syntax
+        run: node --check tools/termux-ai-studio/server.mjs
