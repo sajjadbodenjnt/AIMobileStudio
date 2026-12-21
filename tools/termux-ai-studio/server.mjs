@@ -95,7 +95,7 @@ const server = http.createServer(async (req,res)=>{
       const result=await chatgpt.streamResponse({
         model,
         input,
-        instructions:"You are AIMobileStudio X, an expert Android and software engineer. Help create complete, buildable software projects. Be explicit about files, dependencies, SDK versions and build commands. Never claim a build ran unless the app reports a real build result."
+        instructions:"You are AIMobileStudio X, an expert software engineer. Return ONLY valid JSON, no Markdown fences, using exactly this schema: {\"files\":[{\"path\":\"relative/path\",\"content\":\"complete file content\"}],\"notes\":\"build instructions and caveats\"}. Generate a complete, buildable project matching the user prompt. For Android Java or Kotlin include Gradle settings, app build file, manifest, source and resource files. Use relative project paths only; never use absolute paths or .. segments. Include complete file contents. Never claim a build ran unless a real build result is provided."
       });
       return json(res,200,{text:result.text,model});
     }
