@@ -85,7 +85,7 @@ jobs:
 
       - name: Build official local SDK
         run: |
-          npm install --prefix tools/vendor/sign-in-with-chatgpt-devkit/packages/local
+          npm install --prefix tools/vendor/sign-in-with-chatgpt-devkit/packages/local --no-save typescript
           npm run build --prefix tools/vendor/sign-in-with-chatgpt-devkit/packages/local
 
       - name: Install local bridge dependencies
