@@ -8,7 +8,7 @@ if [ -z "${AIMOBILESTUDIO_VAULT_PASSWORD:-}" ]; then
 fi
 if [ "${#AIMOBILESTUDIO_VAULT_PASSWORD}" -lt 12 ]; then echo "Passphrase must be at least 12 characters."; exit 1; fi
 if [ -z "${AIMOBILESTUDIO_BRIDGE_TOKEN:-}" ]; then
-  AIMOBILESTUDIO_BRIDGE_TOKEN="$(node -e \"console.log(require(\x27crypto\x27).randomBytes(32).toString(\x27hex\x27))\")"
+  AIMOBILESTUDIO_BRIDGE_TOKEN="$(node -p 'require("crypto").randomBytes(32).toString("hex")')"
   export AIMOBILESTUDIO_BRIDGE_TOKEN
 fi
 echo
