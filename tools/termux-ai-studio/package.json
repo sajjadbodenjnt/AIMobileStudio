@@ -1,0 +1,9 @@
+{
+  "name": "aimobilestudio-x-termux-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node server.mjs" },
+  "dependencies": { "@siwc/local": "file:../vendor/sign-in-with-chatgpt-devkit/packages/local" },
+  "engines": { "node": ">=22.12.0" }
+}
