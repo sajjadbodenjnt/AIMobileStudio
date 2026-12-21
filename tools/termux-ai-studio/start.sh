@@ -7,10 +7,15 @@ if [ -z "${AIMOBILESTUDIO_VAULT_PASSWORD:-}" ]; then
   export AIMOBILESTUDIO_VAULT_PASSWORD
 fi
 if [ "${#AIMOBILESTUDIO_VAULT_PASSWORD}" -lt 12 ]; then echo "Passphrase must be at least 12 characters."; exit 1; fi
-if [ -z "${AIMOBILESTUDIO_BRIDGE_TOKEN:-}" ]; then
-  AIMOBILESTUDIO_BRIDGE_TOKEN="$(node -p 'require("crypto").randomBytes(32).toString("hex")')"
-  export AIMOBILESTUDIO_BRIDGE_TOKEN
+TOKEN_FILE="$HERE/data/bridge-token"
+mkdir -p "$HERE/data"
+chmod 700 "$HERE/data"
+if [ ! -s "$TOKEN_FILE" ]; then
+  node -p 'require("crypto").randomBytes(32).toString("hex")' > "$TOKEN_FILE"
+  chmod 600 "$TOKEN_FILE"
 fi
+AIMOBILESTUDIO_BRIDGE_TOKEN="$(cat "$TOKEN_FILE")"
+export AIMOBILESTUDIO_BRIDGE_TOKEN
 echo
 echo "Local bridge token (paste into AIMobileStudio X once):"
 echo "$AIMOBILESTUDIO_BRIDGE_TOKEN"
