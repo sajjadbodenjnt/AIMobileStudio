@@ -7,7 +7,7 @@ mkdir -p "$ROOT/tools/vendor"
 if [ ! -d "$VENDOR/.git" ]; then
   git clone --depth 1 https://github.com/openai/sign-in-with-chatgpt-devkit.git "$VENDOR"
 fi
-npm install --prefix "$VENDOR/packages/local" --no-save typescript
+npm install --prefix "$VENDOR/packages/local" --no-save typescript @types/node
 npm run build --prefix "$VENDOR/packages/local"
 npm install --prefix "$HERE"
 echo
