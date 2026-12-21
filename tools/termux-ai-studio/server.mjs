@@ -1,5 +1,5 @@
 import http from "node:http";
-import { randomBytes, scryptSync, createCipheriv, createDecipheriv } from "node:crypto";
+import { randomBytes, scryptSync, createCipheriv, createDecipheriv, timingSafeEqual } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { readFile } from "node:fs/promises";
@@ -12,6 +12,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.AIMOBILESTUDIO_PORT || 8765);
 const HOST = "127.0.0.1";
 const passphrase = process.env.AIMOBILESTUDIO_VAULT_PASSWORD;
+const bridgeToken = process.env.AIMOBILESTUDIO_BRIDGE_TOKEN;
+if (!bridgeToken || bridgeToken.length < 32) { console.error("AIMOBILESTUDIO_BRIDGE_TOKEN must be at least 32 characters."); process.exit(1); }
 if (!passphrase || passphrase.length < 12) {
   console.error("Set AIMOBILESTUDIO_VAULT_PASSWORD to a private passphrase of at least 12 characters.");
   process.exit(1);
@@ -51,6 +53,11 @@ const chatgpt = createChatGPT({
 });
 
 const mime = { ".html":"text/html; charset=utf-8", ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8" };
+function authorized(req) {
+  const supplied = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+  const a = Buffer.from(supplied), b = Buffer.from(bridgeToken);
+  return a.length === b.length && timingSafeEqual(a,b);
+}
 function json(res, status, value) {
   res.writeHead(status, {"content-type":"application/json; charset=utf-8","cache-control":"no-store","access-control-allow-origin":"http://127.0.0.1:"+PORT,"vary":"Origin"});
   res.end(JSON.stringify(value));
@@ -67,6 +74,7 @@ const server = http.createServer(async (req,res)=>{
   try {
     const url = new URL(req.url || "/", "http://"+HOST+":"+PORT);
     if (req.headers.host !== HOST+":"+PORT) return json(res,403,{error:"Host not allowed"});
+    if (url.pathname.startsWith("/api/") && !authorized(req)) return json(res,401,{error:"Local bridge token is missing or invalid."});
     if (req.method==="GET" && url.pathname==="/api/session") {
       const session=await chatgpt.getSession();
       return json(res,200,{session,profiles:await chatgpt.listProfiles(),usageUrl:CHATGPT_USAGE_URL});
