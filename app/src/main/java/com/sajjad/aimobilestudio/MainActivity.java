@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
         store=new ProjectStore(this);
         buildUi();
         refreshProjects();
+        refreshChatGPT();
     }
     private int dp(float n){return (int)(n*getResources().getDisplayMetrics().density+0.5f);}
     private GradientDrawable shape(int color,int radius,int stroke){
